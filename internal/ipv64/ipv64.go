@@ -58,6 +58,9 @@ func NewClient(token string) *Client {
 
 // AddDNSRecord adds a DNS record to the ipv64 API
 func (c *Client) AddDNSRecord(subdomain string, fqdn string, content string, recordtype string) error {
+
+	klog.Info("Adding DNS record for subdomain: ", subdomain, " and fqdn: ", fqdn, " with content: ", content, " and record type: ", recordtype)
+
 	if recordtype != "TXT" && recordtype != "A" && recordtype != "CNAME" && recordtype != "MX" && recordtype != "NS" && recordtype != "PTR" && recordtype != "SRV" && recordtype != "SOA" && recordtype != "AAAA" {
 		klog.Error("unsupported record type: ", recordtype)
 		return fmt.Errorf("unsupported record type: %s", recordtype)
@@ -122,6 +125,9 @@ func (c *Client) AddDNSRecord(subdomain string, fqdn string, content string, rec
 
 // DeleteDNSRecord deletes a DNS record from the ipv64 API
 func (c *Client) DeleteDNSRecord(subdomain string, fqdn string, content string, recordtype string) error {
+
+	klog.Info("Deleting DNS record for subdomain: ", subdomain, " and fqdn: ", fqdn, " with content: ", content, " and record type: ", recordtype)
+
 	if recordtype != "TXT" && recordtype != "A" && recordtype != "CNAME" && recordtype != "MX" && recordtype != "NS" && recordtype != "PTR" && recordtype != "SRV" && recordtype != "SOA" && recordtype != "AAAA" {
 		return fmt.Errorf("unsupported record type: %s", recordtype)
 	}
