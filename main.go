@@ -52,6 +52,7 @@ func (c *ipv64DNSProviderSolver) Name() string {
 }
 
 func (c *ipv64DNSProviderSolver) Present(ch *v1alpha1.ChallengeRequest) error {
+	logChallengeRequest("Present", ch)
 	config, err := loadConfig(ch.Config)
 	if err != nil {
 		klog.Error("unable to load config: ", err)
@@ -62,6 +63,8 @@ func (c *ipv64DNSProviderSolver) Present(ch *v1alpha1.ChallengeRequest) error {
 		klog.Error("unable to get secret: ", err)
 		return fmt.Errorf("unable to get secret `%s`; %v", ch.ResourceNamespace, err)
 	}
+
+	klog.Infof("Present solver config: uid=%q subdomain=%q secretName=%q email=%q", ch.UID, config.Subdomain, config.SecretName, config.Email)
 
 	ipv64Client, err := getClient(config, c.client, ch)
 	if err != nil {
@@ -85,6 +88,7 @@ func (c *ipv64DNSProviderSolver) Present(ch *v1alpha1.ChallengeRequest) error {
 }
 
 func (c *ipv64DNSProviderSolver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
+	logChallengeRequest("CleanUp", ch)
 	config, err := loadConfig(ch.Config)
 	if err != nil {
 		klog.Error("unable to load config: ", err)
@@ -95,6 +99,8 @@ func (c *ipv64DNSProviderSolver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
 		klog.Error("unable to get secret: ", err)
 		return fmt.Errorf("unable to get secret `%s`; %v", ch.ResourceNamespace, err)
 	}
+
+	klog.Infof("CleanUp solver config: uid=%q subdomain=%q secretName=%q email=%q", ch.UID, config.Subdomain, config.SecretName, config.Email)
 
 	ipv64Client, err := getClient(config, c.client, ch)
 	if err != nil {
@@ -115,6 +121,11 @@ func (c *ipv64DNSProviderSolver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
 	klog.Info("Deleted txt record ", ch.ResolvedFQDN)
 
 	return nil
+}
+
+func logChallengeRequest(operation string, ch *v1alpha1.ChallengeRequest) {
+	klog.Infof("cert-manager challenge request: operation=%q uid=%q namespace=%q dnsName=%q resolvedFQDN=%q resolvedZone=%q",
+		operation, ch.UID, ch.ResourceNamespace, ch.DNSName, ch.ResolvedFQDN, ch.ResolvedZone)
 }
 
 func (c *ipv64DNSProviderSolver) Initialize(kubeClientConfig *rest.Config, stopCh <-chan struct{}) error {

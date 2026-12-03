@@ -78,6 +78,35 @@ helm repo add cert-manager-webhook-ipv64 https://theklausklausen.github.io/cert-
 helm install cert-manager-webhook-ipv64 --values path/to/values.yaml
 ```
 
+### Logging and health probes
+
+The webhook logs each `Present` and `CleanUp` request with its UID, resource
+namespace, DNS name, resolved FQDN and zone, followed by the configured subdomain,
+secret name and email. API keys, challenge tokens/TXT values and raw solver config
+are not logged. IPv64 failures include the HTTP status and decoded provider
+`info`, `status` and `add_record`/`del_record` fields.
+
+Both probes default to HTTPS `/healthz` on the `https` port, retaining Kubernetes'
+default timings (including a one-second timeout). Override their Kubernetes probe
+fields in your Helm values, for example if health checks time out:
+
+```yaml
+livenessProbe:
+  initialDelaySeconds: 10
+  timeoutSeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+
+readinessProbe:
+  timeoutSeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+```
+
+Helm merges these overrides with the default HTTP checks. Set `livenessProbe: null`
+or `readinessProbe: null` to disable the corresponding probe. If replacing
+`httpGet` with another handler, explicitly set `httpGet: null`.
+
 ### Cluster Issuer
 
 ```yaml

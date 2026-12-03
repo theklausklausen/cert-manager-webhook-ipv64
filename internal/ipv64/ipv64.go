@@ -24,16 +24,16 @@ type Record struct {
 
 // addRecordResponse is a struct representing the response of the ipv64 API when adding a record
 type addRecordResponse struct {
-	info      string `json:"info"`
-	status    string `json:"status"`
-	addRecord string `json:"add_record"`
+	Info      string `json:"info"`
+	Status    string `json:"status"`
+	AddRecord string `json:"add_record"`
 }
 
 // deleteRecordResponse is a struct representing the response of the ipv64 API when deleting a record
 type deleteRecordResponse struct {
-	info      string `json:"info"`
-	status    string `json:"status"`
-	delRecord string `json:"del_record"`
+	Info      string `json:"info"`
+	Status    string `json:"status"`
+	DelRecord string `json:"del_record"`
 }
 
 // Client is a struct representing the ipv64 client
@@ -71,7 +71,7 @@ func (c *Client) AddDNSRecord(subdomain string, fqdn string, content string, rec
 		praefix = praefix[:len(praefix)-1]
 	}
 
-	klog.Info("Adding ", recordtype, " record ", praefix, subdomain, " with content ", content)
+	klog.Infof("Adding DNS record: type=%q prefix=%q domain=%q fqdn=%q", recordtype, praefix, subdomain, fqdn)
 
 	params := url.Values{}
 	params.Set("add_record", subdomain)
@@ -104,18 +104,19 @@ func (c *Client) AddDNSRecord(subdomain string, fqdn string, content string, rec
 	response := addRecordResponse{}
 	err = json.Unmarshal(body, &response)
 	if err != nil {
-		klog.Error("error unmarshalling response body: ", err)
+		err = fmt.Errorf("decoding add record response: HTTP %s, content-type=%q: %w", resp.Status, resp.Header.Get("Content-Type"), err)
+		klog.Error(err)
 		return err
 	}
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
-		if resp.StatusCode == http.StatusBadRequest && response.addRecord == "dns record already there" {
+		if resp.StatusCode == http.StatusBadRequest && response.AddRecord == "dns record already there" {
 			klog.Warningln("DNS record already there")
 			return nil
 		}
-		klog.Error("Could not add record: ", response.info, response)
-		klog.V(4).Infoln("Response: ", response)
-		return fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+		err = fmt.Errorf("could not add record %q: HTTP %s, info=%q status=%q add_record=%q", fqdn, resp.Status, response.Info, response.Status, response.AddRecord)
+		klog.Error(err)
+		return err
 	}
 
 	klog.Info("Added ", recordtype, " record ", praefix, subdomain)
@@ -137,7 +138,7 @@ func (c *Client) DeleteDNSRecord(subdomain string, fqdn string, content string, 
 		praefix = praefix[:len(praefix)-1]
 	}
 
-	klog.Info("Deleting ", recordtype, " record ", praefix, subdomain)
+	klog.Infof("Deleting DNS record: type=%q prefix=%q domain=%q fqdn=%q", recordtype, praefix, subdomain, fqdn)
 
 	params := url.Values{}
 	params.Set("del_record", subdomain)
@@ -170,14 +171,15 @@ func (c *Client) DeleteDNSRecord(subdomain string, fqdn string, content string, 
 	response := deleteRecordResponse{}
 	err = json.Unmarshal(body, &response)
 	if err != nil {
-		klog.Error("error unmarshalling response body: ", err)
+		err = fmt.Errorf("decoding delete record response: HTTP %s, content-type=%q: %w", resp.Status, resp.Header.Get("Content-Type"), err)
+		klog.Error(err)
 		return err
 	}
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted {
-		klog.Error("Could not delete record: ", response.info, response)
-		klog.V(4).Infoln("Response: ", response)
-		return fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+		err = fmt.Errorf("could not delete record %q: HTTP %s, info=%q status=%q del_record=%q", fqdn, resp.Status, response.Info, response.Status, response.DelRecord)
+		klog.Error(err)
+		return err
 	}
 
 	klog.Info("Deleted ", recordtype, " record ", praefix, subdomain)

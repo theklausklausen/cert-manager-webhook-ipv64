@@ -19,7 +19,7 @@ test: _test/envtest
 	TEST_ASSET_ETCD=$$(_test/envtest use $(KUBEBUILDER_VERSION) -p path)/etcd \
 	TEST_ASSET_KUBE_APISERVER=$$(_test/envtest use $(KUBEBUILDER_VERSION) -p path)/kube-apiserver \
 	TEST_ASSET_KUBECTL=$$(_test/envtest use $(KUBEBUILDER_VERSION) -p path)/kubectl \
-	$(GO) test -v .
+	$(GO) test -v ./...
 
 _test/envtest: | _test
 	GOBIN=$(PWD)/_test $(GO) install sigs.k8s.io/controller-runtime/tools/setup-envtest@latest
@@ -55,7 +55,7 @@ link-tc:
 	ln -s ${PWD}/.vscode/rangav.vscode-thunder-client /home/$(USER)/.config/Code/User/globalStorage/
 
 test-suite: ## Run the test suite
-	docker run --rm -v $(PWD):/src -w /src golang:1.23.4 sh -c 'cd /src && TEST_ZONE_NAME=example.com make test'
+	docker run --rm -v $(PWD):/src -w /src golang:1.26.0 sh -c 'cd /src && TEST_ZONE_NAME=example.com make test'
 
 go-mod-tidy: ## Run go mod tidy
-	docker run --rm -v $(PWD):/src -w /src golang:1.23.4 sh -c 'cd /src && go mod tidy'
+	docker run --rm -v $(PWD):/src -w /src golang:1.26.0 sh -c 'cd /src && go mod tidy'
