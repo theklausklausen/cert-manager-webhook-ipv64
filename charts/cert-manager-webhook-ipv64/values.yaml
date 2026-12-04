@@ -23,6 +23,8 @@ fullnameOverride: ""
 sentry:
   dsn: ""
 
+extraEnv: []
+
 service:
   type: ClusterIP
   port: 443

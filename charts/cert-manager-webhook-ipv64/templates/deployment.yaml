@@ -33,6 +33,9 @@ spec:
               value: {{ .Values.groupName | quote }}
             - name: SENTRYPY_DSN
               value: {{ .Values.sentry.dsn | quote }}
+            {{- with .Values.extraEnv }}
+{{ toYaml . | indent 12 }}
+            {{- end }}
           ports:
             - name: https
               containerPort: 443
