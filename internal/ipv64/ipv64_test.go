@@ -39,6 +39,10 @@ func TestDNSRecordResponses(t *testing.T) {
 			body: `{"status":"success"}`,
 		},
 		{
+			name: "delete not found", method: http.MethodDelete, status: http.StatusNotFound,
+			body: `{"status":"error","info":"not found","del_record":"record not found"}`,
+		},
+		{
 			name: "invalid add response", method: http.MethodPost, status: http.StatusBadGateway,
 			body:       `<html>bad gateway</html>`,
 			wantErrors: []string{"decoding add record response", "502 Bad Gateway", `content-type="application/json"`},
@@ -89,5 +93,12 @@ func TestDNSRecordResponses(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestNewClientUsesLatestToken(t *testing.T) {
+	NewClient("old-token")
+	if got := NewClient("new-token").token; got != "new-token" {
+		t.Fatalf("token = %q, want new-token", got)
 	}
 }

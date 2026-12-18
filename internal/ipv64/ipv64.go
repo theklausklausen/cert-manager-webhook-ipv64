@@ -42,18 +42,14 @@ type Client struct {
 	token  string
 }
 
-var client Client
-
-// NewClient creates a new ipv64 client
+// NewClient creates a new ipv64 client using the given token. A fresh client is
+// returned on every call so that rotated tokens are picked up.
 func NewClient(token string) *Client {
 	klog.Info("create new ipv64 client")
-	if client == (Client{}) {
-		client = Client{
-			apiURL: apiURL,
-			token:  token,
-		}
+	return &Client{
+		apiURL: apiURL,
+		token:  token,
 	}
-	return &client
 }
 
 // AddDNSRecord adds a DNS record to the ipv64 API
@@ -174,6 +170,11 @@ func (c *Client) DeleteDNSRecord(subdomain string, fqdn string, content string, 
 		err = fmt.Errorf("decoding delete record response: HTTP %s, content-type=%q: %w", resp.Status, resp.Header.Get("Content-Type"), err)
 		klog.Error(err)
 		return err
+	}
+
+	if resp.StatusCode == http.StatusNotFound {
+		klog.Warningf("DNS record %q not found, nothing to delete", fqdn)
+		return nil
 	}
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusAccepted {
