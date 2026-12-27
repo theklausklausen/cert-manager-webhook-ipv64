@@ -135,7 +135,7 @@ func (c *ipv64DNSProviderSolver) Initialize(kubeClientConfig *rest.Config, stopC
 	klog.Info("Group name: ", GroupName)
 	klog.Info("Solver name: ", c.Name())
 
-	if dsn := telemetry.DSNFromEnv(os.Getenv); dsn != "" {
+	if dsn := os.Getenv("SENTRY_DSN"); dsn != "" {
 		if err := telemetry.Init(dsn, os.Getenv("SENTRY_CA_CERTS_PATH"), Version); err != nil {
 			klog.Error("unable to enable Sentry: ", err)
 		} else {

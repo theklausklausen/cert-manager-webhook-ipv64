@@ -6,18 +6,6 @@ import (
 	"testing"
 )
 
-func TestDSNFromEnvPrefersCorrectName(t *testing.T) {
-	env := map[string]string{"SENTRY_DSN": "new", "SENTRY_DNS": "old"}
-	get := func(k string) string { return env[k] }
-	if got := DSNFromEnv(get); got != "new" {
-		t.Fatalf("got %q, want new", got)
-	}
-	delete(env, "SENTRY_DSN")
-	if got := DSNFromEnv(get); got != "old" {
-		t.Fatalf("fallback: got %q, want old", got)
-	}
-}
-
 func TestInitWithoutDSNIsNoop(t *testing.T) {
 	if err := Init("", "/does/not/matter", ""); err != nil {
 		t.Fatal(err)
