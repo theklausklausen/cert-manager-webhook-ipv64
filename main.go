@@ -18,7 +18,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/getsentry/sentry-go"
+	"cert-manager-webhook-ipv64/internal/telemetry"
 )
 
 // GroupName is the group name use in the cert-manager webhook
@@ -51,7 +51,8 @@ func (c *ipv64DNSProviderSolver) Name() string {
 	return "cert-manager-webhook-ipv64"
 }
 
-func (c *ipv64DNSProviderSolver) Present(ch *v1alpha1.ChallengeRequest) error {
+func (c *ipv64DNSProviderSolver) Present(ch *v1alpha1.ChallengeRequest) (retErr error) {
+	defer func() { telemetry.Capture(retErr) }()
 	logChallengeRequest("Present", ch)
 	config, err := loadConfig(ch.Config)
 	if err != nil {
@@ -87,7 +88,8 @@ func (c *ipv64DNSProviderSolver) Present(ch *v1alpha1.ChallengeRequest) error {
 	return nil
 }
 
-func (c *ipv64DNSProviderSolver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
+func (c *ipv64DNSProviderSolver) CleanUp(ch *v1alpha1.ChallengeRequest) (retErr error) {
+	defer func() { telemetry.Capture(retErr) }()
 	logChallengeRequest("CleanUp", ch)
 	config, err := loadConfig(ch.Config)
 	if err != nil {
@@ -133,12 +135,12 @@ func (c *ipv64DNSProviderSolver) Initialize(kubeClientConfig *rest.Config, stopC
 	klog.Info("Group name: ", GroupName)
 	klog.Info("Solver name: ", c.Name())
 
-	sentryDNS := os.Getenv("SENTRY_DNS")
-	if sentryDNS != "" {
-		klog.Info("Sentry DNS is enabled")
-		sentry.Init(sentry.ClientOptions{
-			Dsn: sentryDNS,
-		})
+	if dsn := telemetry.DSNFromEnv(os.Getenv); dsn != "" {
+		if err := telemetry.Init(dsn, os.Getenv("SENTRY_CA_CERTS_PATH"), Version); err != nil {
+			klog.Error("unable to enable Sentry: ", err)
+		} else {
+			klog.Info("Sentry error reporting is enabled")
+		}
 	}
 
 	k8sClient, err := kubernetes.NewForConfig(kubeClientConfig)

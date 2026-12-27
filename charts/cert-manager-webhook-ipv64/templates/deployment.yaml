@@ -1,3 +1,4 @@
+{{- $sentryCa := or .Values.sentry.caCerts.configMapName .Values.sentry.caCerts.secretName }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,8 +32,14 @@ spec:
           env:
             - name: GROUP_NAME
               value: {{ .Values.groupName | quote }}
-            - name: SENTRYPY_DSN
+            {{- if .Values.sentry.dsn }}
+            - name: SENTRY_DSN
               value: {{ .Values.sentry.dsn | quote }}
+            {{- end }}
+            {{- if $sentryCa }}
+            - name: SENTRY_CA_CERTS_PATH
+              value: {{ printf "/certs/sentry/%s" .Values.sentry.caCerts.key | quote }}
+            {{- end }}
             {{- with .Values.extraEnv }}
 {{ toYaml . | indent 12 }}
             {{- end }}
@@ -52,12 +59,27 @@ spec:
             - name: certs
               mountPath: /tls
               readOnly: true
+            {{- if $sentryCa }}
+            - name: sentry-ca
+              mountPath: /certs/sentry
+              readOnly: true
+            {{- end }}
           resources:
 {{ toYaml .Values.resources | indent 12 }}
       volumes:
         - name: certs
           secret:
             secretName: {{ include "cert-manager-webhook-ipv64.servingCertificate" . }}
+        {{- if $sentryCa }}
+        - name: sentry-ca
+          {{- if .Values.sentry.caCerts.configMapName }}
+          configMap:
+            name: {{ .Values.sentry.caCerts.configMapName }}
+          {{- else }}
+          secret:
+            secretName: {{ .Values.sentry.caCerts.secretName }}
+          {{- end }}
+        {{- end }}
     {{- with .Values.nodeSelector }}
       nodeSelector:
 {{ toYaml . | indent 8 }}

@@ -22,6 +22,12 @@ fullnameOverride: ""
 
 sentry:
   dsn: ""
+  # CA bundle for a self-hosted Sentry/GlitchTip with a private CA: name of an existing ConfigMap
+  # or Secret (set one of them) and the key holding the PEM. Mounted at /certs/sentry.
+  caCerts:
+    configMapName: ""
+    secretName: ""
+    key: ca.crt
 
 extraEnv: []
 
